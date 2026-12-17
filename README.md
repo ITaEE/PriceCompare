@@ -41,10 +41,16 @@ Generated XLSX report with price and stock changes.
 - row-level validation issues
 - result filtering
 - search by SKU or product name
-- Excel report generation
+- [Excel export](#excel-export) with English or Russian headings and color-coded price changes
 - fully local processing
 
 ## Demo
+
+### Sample Excel reports
+
+Open the same comparison with [English headings](samples/Demo-English.xlsx) or [Russian headings](samples/Demo-Russian.xlsx). Each source workbook contained 15 rows. The comparison found 3 added, 3 removed, 6 changed and 6 unchanged products, with no errors or duplicate groups.
+
+### CSV walkthrough
 
 Run the included sample scenario with [samples/price-old.csv](samples/price-old.csv) and [samples/price-new.csv](samples/price-new.csv).
 
@@ -93,6 +99,8 @@ tests/
   PriceCompare.Tests
 
 samples/
+  Demo-English.xlsx
+  Demo-Russian.xlsx
   price-old.csv
   price-new.csv
 ```
@@ -143,7 +151,7 @@ dotnet run --project .\src\PriceCompare.Wpf\PriceCompare.Wpf.csproj
 dotnet test --configuration Release
 ```
 
-The solution contains 38 automated tests covering comparison statuses, price percentages, stock comparison, SKU normalization, duplicate handling, column mapping, CSV/XLSX import, cancellation, malformed input, and Excel report generation. File-based tests create their own temporary files and do not require Microsoft Excel.
+Automated tests cover comparison statuses, price percentages, stock comparison, SKU normalization, duplicate handling, column mapping, CSV/XLSX import, cancellation, and malformed input. Export tests reopen generated workbooks to check localized headings, numeric values, colors, filters, frozen panes, and column visibility. File-based tests create their own temporary files and do not require Microsoft Excel.
 
 ## Usage
 
@@ -153,7 +161,8 @@ The solution contains 38 automated tests covering comparison statuses, price per
 4. Adjust SKU, Name, Price, or Stock mappings if needed.
 5. Click **Compare**.
 6. Filter the results by status or search by SKU/name.
-7. Click **Export Report** to create an XLSX report.
+7. Select **English** or **Русский** next to **Export Report**.
+8. Click **Export Report** and choose where to save the XLSX file.
 
 Name and Stock mappings may be left empty. Stock changes are compared only when Stock is mapped for both files.
 
@@ -198,19 +207,23 @@ A-1002,Mechanical Keyboard,79.00,12
 
 Map `SKU` / `ProductCode` as SKU and `Stock` / `Quantity` as Stock.
 
-## Report explanation
+## Excel export
 
-The generated workbook contains:
+PriceCompare uses ClosedXML to create an XLSX file locally. Export includes the full comparison even when you filter or search the results on screen. You can export the same comparison in both languages by switching the language and saving under a different name.
 
-- `Summary`
-- `Changes`
-- `Added`
-- `Removed`
-- `Errors`
+The language selector defaults to Russian for a Russian system UI and English otherwise. It changes report headings and source labels. Product names and the five worksheet names stay the same.
 
-Item sheets include SKU, Name, old/new prices, price difference, price difference percentage, and old/new stock values.
+| Worksheet | Contents |
+| --- | --- |
+| `Summary` | PriceCompare and VORIQEL Labs branding, local comparison date and time, source file names, row counts, comparison totals, errors and duplicate groups. |
+| `Changes` | Products with price or stock changes. Compare old and new prices, absolute and percentage differences, and stock levels. The SKU stays visible as you scroll horizontally. |
+| `Added` | Products found only in the new file, with their new price and stock. |
+| `Removed` | Products found only in the old file, with their previous price and stock. |
+| `Errors` | Import issues with the source, row number when available, issue code, field and message. |
 
-Headers use autofilter, the first row is frozen, numeric formats are applied, and columns are sized for readability.
+On `Changes`, **red** marks a price increase and **green** marks a decrease. A stock-only change shows a neutral gray price difference of zero. If the old price was zero, the percentage cell stays blank.
+
+Counts, prices, percentages and stock values are numeric, so you can use them in Excel formulas. All sheets have frozen headers, filters and alternating row colors. On `Added` and `Removed`, unused columns are hidden to keep the price and stock beside the product name. Unhide them to see the same eight-column layout as `Changes`.
 
 ## Privacy
 

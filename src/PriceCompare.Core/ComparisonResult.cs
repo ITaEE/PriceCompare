@@ -5,6 +5,8 @@ public sealed record ComparisonResult(
     ImportResult OldImport,
     ImportResult NewImport)
 {
+    public DateTime ComparedAt { get; init; } = DateTime.Now;
+
     public int OldRows => OldImport.SourceRowCount;
     public int NewRows => NewImport.SourceRowCount;
     public int Added => Items.Count(x => x.Status == ComparisonStatus.Added);

@@ -1,4 +1,10 @@
-# Sample comparison
+# Sample comparisons
+
+## Excel reports
+
+[English](Demo-English.xlsx) and [Russian](Demo-Russian.xlsx) versions of the same [Excel report](../README.md#excel-export) show 3 added, 3 removed, 6 changed and 6 unchanged products. These reports use a separate pair of XLSX price lists.
+
+## CSV comparison
 
 Use `price-old.csv` as the old file and `price-new.csv` as the new file.
 

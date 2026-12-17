@@ -22,6 +22,9 @@ public sealed class MainViewModel : ObservableObject
     private string _selectedStatus = "All";
     private string _searchText = string.Empty;
     private ComparisonResult? _lastResult;
+    private ReportLanguage _selectedReportLanguage =
+        System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru"
+            ? ReportLanguage.Russian : ReportLanguage.English;
 
     public MainViewModel(
         IPriceListFileService fileService,
@@ -94,6 +97,19 @@ public sealed class MainViewModel : ObservableObject
     }
 
     public bool IsInputEnabled => !IsBusy;
+
+    public IReadOnlyDictionary<ReportLanguage, string> ReportLanguages { get; } =
+        new Dictionary<ReportLanguage, string>
+        {
+            [ReportLanguage.English] = "English",
+            [ReportLanguage.Russian] = "Русский"
+        };
+
+    public ReportLanguage SelectedReportLanguage
+    {
+        get => _selectedReportLanguage;
+        set => SetProperty(ref _selectedReportLanguage, value);
+    }
 
     public string StatusText
     {
@@ -198,7 +214,7 @@ public sealed class MainViewModel : ObservableObject
             "Exporting Excel report...",
             async () =>
             {
-                await _reportExporter.ExportAsync(destination, _lastResult, cancellationToken);
+                await _reportExporter.ExportAsync(destination, _lastResult, cancellationToken, SelectedReportLanguage);
                 StatusText = "Report exported successfully.";
             });
     }

@@ -75,7 +75,8 @@ public sealed class MainViewModelTests
         public Task ExportAsync(
             string destinationPath,
             ComparisonResult result,
-            CancellationToken cancellationToken = default) =>
+            CancellationToken cancellationToken = default,
+            ReportLanguage language = ReportLanguage.English) =>
             Task.CompletedTask;
     }
 

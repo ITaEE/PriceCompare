@@ -1,6 +1,7 @@
 using System.Globalization;
 using ClosedXML.Excel;
 using Microsoft.Extensions.Logging.Abstractions;
+using PriceCompare.Application;
 using PriceCompare.Core;
 using PriceCompare.Infrastructure;
 
@@ -339,6 +340,50 @@ public sealed class ImportAndExportTests
     }
 
     [Fact]
+    public async Task Russian_report_preserves_comparison_metadata_and_marks_price_direction()
+    {
+        var oldImport = TestData.Import(
+            TestData.Row(2, "A", 10), TestData.Row(3, "B", 10), TestData.Row(4, "C", 10, 5))
+            with { FilePath = Path.Combine("private", "old.csv") };
+        var newImport = TestData.Import(
+            TestData.Row(2, "A", 12), TestData.Row(3, "B", 8), TestData.Row(4, "C", 10, 3))
+            with { FilePath = Path.Combine("private", "новый.xlsx"), Issues = [new(5, "Price", "Price", "Invalid")] };
+        var result = new PriceComparisonEngine().Compare(oldImport, newImport)
+            with { ComparedAt = new DateTime(2025, 1, 2, 15, 30, 45) };
+        var path = TempPath(".xlsx");
+        try
+        {
+            var exporter = new ExcelReportExporter(NullLogger<ExcelReportExporter>.Instance);
+            await exporter.ExportAsync(path, result, language: ReportLanguage.Russian);
+
+            using var workbook = new XLWorkbook(path);
+            var summary = workbook.Worksheet("Summary");
+            Assert.Equal(result.ComparedAt, summary.Cell("B2").GetDateTime());
+            Assert.Equal("old.csv", summary.Cell("B3").GetString());
+            Assert.Equal("новый.xlsx", summary.Cell("B4").GetString());
+            Assert.Equal("Показатель", summary.Cell("A6").GetString());
+            Assert.Equal("Ошибки", summary.Cell("A13").GetString());
+            Assert.Equal(1d, summary.Cell("B13").GetDouble());
+            Assert.Equal("Сообщение", workbook.Worksheet("Errors").Cell("E1").GetString());
+            Assert.Equal("Новый файл", workbook.Worksheet("Errors").Cell("A2").GetString());
+            Assert.Equal("Наименование", workbook.Worksheet("Added").Cell("B1").GetString());
+            var changes = workbook.Worksheet("Changes");
+            Assert.Equal("Старая цена", changes.Cell("C1").GetString());
+            foreach (var column in new[] { 5, 6 })
+            {
+                Assert.Equal(XLColor.FromHtml("#B91C1C"), changes.Cell(2, column).Style.Font.FontColor);
+                Assert.Equal(XLColor.FromHtml("#047857"), changes.Cell(3, column).Style.Font.FontColor);
+                Assert.Equal(XLColor.FromHtml("#475569"), changes.Cell(4, column).Style.Font.FontColor);
+                Assert.Equal(0d, changes.Cell(4, column).GetDouble());
+            }
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public async Task Report_generation_creates_expected_sheets_and_can_be_reopened()
     {
         var oldImport = TestData.Import(
@@ -366,13 +411,28 @@ public sealed class ImportAndExportTests
             var removed = workbook.Worksheet("Removed");
             var errors = workbook.Worksheet("Errors");
 
-            Assert.Equal("Metric", summary.Cell(1, 1).GetString());
-            Assert.Equal("Value", summary.Cell(1, 2).GetString());
-            Assert.Equal("Changed", summary.Cell(7, 1).GetString());
-            Assert.Equal("2", summary.Cell(7, 2).GetString());
+            Assert.Equal(new[] { "Summary", "Changes", "Added", "Removed", "Errors" },
+                workbook.Worksheets.Select(sheet => sheet.Name));
+            Assert.Equal("PriceCompare", summary.Cell("A1").GetString());
+            Assert.Equal("VORIQEL Labs", summary.Cell("B1").GetString());
+            Assert.Equal("Metric", summary.Cell("A6").GetString());
+            Assert.Equal("Value", summary.Cell("B6").GetString());
+            Assert.Equal("Changed", summary.Cell("A11").GetString());
+            Assert.Equal(new double[] { 3, 3, 1, 1, 2, 0, 0, 0 },
+                summary.Range("B7:B14").Cells().Select(cell => cell.GetDouble()));
 
+            foreach (var sheet in workbook.Worksheets)
+            {
+                var header = sheet.Name == "Summary" ? 6 : 1;
+                Assert.True(sheet.AutoFilter.IsEnabled);
+                Assert.Equal(header, sheet.SheetView.SplitRow);
+                Assert.Equal(XLColor.FromHtml("#2563EB"), sheet.Cell(header, 1).Style.Fill.BackgroundColor);
+                Assert.Equal(XLColor.White, sheet.Cell(header, 1).Style.Font.FontColor);
+            }
+
+            Assert.NotEqual(changes.Cell("A2").Style.Fill.BackgroundColor, changes.Cell("A3").Style.Fill.BackgroundColor);
             Assert.Equal(
-                new[] { "SKU", "Name", "OldPrice", "NewPrice", "PriceDifference", "PriceDifferencePercent", "OldStock", "NewStock" },
+                new[] { "SKU", "Name", "Old price", "New price", "Price difference", "Change, %", "Old stock", "New stock" },
                 changes.Row(1).Cells(1, 8).Select(x => x.GetString()));
             Assert.Equal("A-1", changes.Cell(2, 1).GetString());
             Assert.Equal(0.20d, changes.Cell(2, 6).GetDouble());
@@ -380,6 +440,12 @@ public sealed class ImportAndExportTests
             Assert.True(changes.Cell(3, 6).IsEmpty());
             Assert.True(changes.AutoFilter.IsEnabled);
             Assert.Equal(1, changes.SheetView.SplitRow);
+            Assert.Equal(1, changes.SheetView.SplitColumn);
+            Assert.All(changes.Columns(1, 8), column => Assert.False(column.IsHidden));
+            Assert.Equal(new[] { 1, 2, 4, 8 },
+                added.Columns(1, 8).Where(c => !c.IsHidden).Select(c => c.ColumnNumber()));
+            Assert.Equal(new[] { 1, 2, 3, 7 },
+                removed.Columns(1, 8).Where(c => !c.IsHidden).Select(c => c.ColumnNumber()));
 
             Assert.Equal("D-1", added.Cell(2, 1).GetString());
             Assert.Equal("B-1", removed.Cell(2, 1).GetString());

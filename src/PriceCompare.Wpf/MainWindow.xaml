@@ -31,6 +31,11 @@
                         Command="{Binding CompareCommand}"
                         Background="{StaticResource PrimaryBrush}"
                         Foreground="White" />
+                <ComboBox ItemsSource="{Binding ReportLanguages}"
+                          DisplayMemberPath="Value" SelectedValuePath="Key"
+                          SelectedValue="{Binding SelectedReportLanguage, Mode=TwoWay}"
+                          IsEnabled="{Binding IsInputEnabled}" VerticalAlignment="Center"
+                          ToolTip="Report language" AutomationProperties.Name="Report language" />
                 <Button Content="Export Report"
                         Command="{Binding ExportReportCommand}" />
                 <Button Content="Cancel"
