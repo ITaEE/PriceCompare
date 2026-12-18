@@ -1,12 +1,20 @@
 # PriceCompare
 
+**VORIQEL Labs · v1.1.0 · Windows x64**
+
+[Release notes in English and Russian](docs/releases/v1.1.0.md) · [Changelog](CHANGELOG.md)
+
 ## Overview
 
 PriceCompare is a local Windows desktop application for comparing two supplier or internal price lists in XLSX or CSV format.
 
 The user independently maps the required SKU and Price columns plus optional Name and Stock columns for the old and new files. PriceCompare then compares rows by normalized SKU and reports added, removed, changed, and unchanged products.
 
-The application is intended as a portfolio-grade example of practical C#/.NET automation work for real business data.
+### Run the portable version
+
+Extract **PriceCompare-v1.1.0-win-x64.zip** to a local folder and open `PriceCompare.Wpf.exe`. Keep the executable with the other extracted files. The archive includes the .NET 8 desktop runtime. You can compare files and export reports without installing .NET or Microsoft Excel.
+
+To try the bilingual reports, select `samples/PriceList_OLD.xlsx` and `samples/PriceList_NEW.xlsx`, map SKU, Name, Price and Stock, then click **Compare**. Choose **Русский** or **English** and click **Export Report**. The language setting applies to report headings and source labels.
 
 ## Screenshots
 
@@ -99,6 +107,8 @@ tests/
   PriceCompare.Tests
 
 samples/
+  PriceList_OLD.xlsx
+  PriceList_NEW.xlsx
   Demo-English.xlsx
   Demo-Russian.xlsx
   price-old.csv
@@ -123,7 +133,7 @@ Contains the WPF UI, view models, commands, file-dialog service, and dependency-
 
 Business comparison logic is not implemented in `MainWindow.xaml.cs`.
 
-## Getting Started
+## Building from source
 
 Requirements:
 
@@ -138,6 +148,14 @@ No Microsoft Excel installation is required.
 dotnet restore
 dotnet build --configuration Release
 ```
+
+### Publish for Windows x64
+
+```powershell
+dotnet publish src/PriceCompare.Wpf/PriceCompare.Wpf.csproj -c Release -r win-x64 -p:PublishProfile=win-x64 -p:DebugType=none -p:DebugSymbols=false
+```
+
+The profile writes the self-contained application to `artifacts/publish/win-x64/`. The distribution ZIP also contains sample inputs, reports and release notes.
 
 ## Run
 
